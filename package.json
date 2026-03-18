@@ -1,0 +1,15 @@
+{
+  "name": "ze-do-feira-bot",
+  "version": "2.0.0",
+  "description": "Bot gerador de cartazes para WhatsApp — Zé do Feira",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "axios": "^1.6.0",
+    "puppeteer": "^21.0.0",
+    "dotenv": "^16.0.0"
+  }
+}

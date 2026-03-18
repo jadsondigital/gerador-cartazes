@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Gerador de Cartaz — Zé do Feira</title>
+  <style>
+    body { margin: 0; background: #fff; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <canvas id="cartaz" width="800" height="1100"></canvas>
+
+  <script>
+    window.gerarCartaz = function() {
+      const dados = window.cartazDados;
+      if (!dados) return;
+
+      const canvas = document.getElementById('cartaz');
+      const ctx    = canvas.getContext('2d');
+      const W = 800, H = 1100;
+
+      const COR = dados.temaCor    || '#1a6b1a';
+      const ACC = dados.temaAccent || '#2d9e2d';
+
+      // ── Fundo branco ──────────────────────────────────────────
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      // ── CABEÇALHO banner colorido ─────────────────────────────
+      ctx.fillStyle = COR;
+      ctx.fillRect(0, 0, W, 170);
+
+      // Texto do setor em AMARELO
+      ctx.fillStyle = '#FFE600';
+      ctx.font = 'bold 82px Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      wrapTextHeader(ctx, dados.temaLabel, W / 2, 85, W - 40, 85);
+
+      // ── PRODUTO ───────────────────────────────────────────────
+      wrapText(ctx, dados.produto, W / 2, 195, W - 60, 90, '#111111', 'bold 88px Arial, sans-serif');
+
+      // ── LINHA DIVISÓRIA ───────────────────────────────────────
+      ctx.strokeStyle = '#333333';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(30, 460);
+      ctx.lineTo(W - 30, 460);
+      ctx.stroke();
+
+      // ── PREÇO ─────────────────────────────────────────────────
+      const precoFloat = parseFloat(dados.preco);
+      const reais      = Math.floor(precoFloat).toString();
+      const centavos   = ',' + (precoFloat % 1).toFixed(2).slice(2);
+
+      // Número grande no centro
+      ctx.fillStyle = COR;
+      ctx.font      = 'bold 280px Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      const numLargura = ctx.measureText(reais).width;
+      const numX = W / 2 + 25;
+      ctx.fillText(reais, numX, 465);
+
+      // R$ menor — inferior esquerdo do número
+      ctx.font = 'bold 52px Arial, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('R$', numX - numLargura / 2 - 6, 700);
+
+      // Centavos — superior direito do número
+      ctx.font = 'bold 80px Arial, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(centavos, numX + numLargura / 2 + 6, 480);
+
+      // ── UNIDADE ────────────────────────────────────────────────
+      if (dados.unidade) {
+        ctx.fillStyle    = '#444444';
+        ctx.font         = 'bold 38px Arial, sans-serif';
+        ctx.textAlign    = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(dados.unidade, W / 2, 760);
+      }
+
+      // ── VALIDADE ──────────────────────────────────────────────
+      const semValidade = !dados.validade || dados.validade === 'ENQUANTO DURAR O ESTOQUE';
+      let logoY = 820;
+
+      if (!semValidade) {
+        ctx.fillStyle = ACC;
+        roundRect(ctx, 40, 820, W - 80, 58, 10);
+        ctx.fill();
+        ctx.fillStyle    = '#ffffff';
+        ctx.font         = 'bold 28px Arial, sans-serif';
+        ctx.textAlign    = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(dados.validade.toUpperCase(), W / 2, 849);
+        logoY = 900;
+      }
+
+      // ── LOGO ──────────────────────────────────────────────────
+      if (dados.logoBase64) {
+        const img = new Image();
+        img.onload = function() {
+          const maxW = 220, maxH = 110;
+          let iW = img.width, iH = img.height;
+          const r = Math.min(maxW / iW, maxH / iH);
+          iW *= r; iH *= r;
+          ctx.drawImage(img, (W - iW) / 2, logoY, iW, iH);
+          desenharRodape(ctx, dados.slogan, COR, W, H);
+        };
+        img.src = dados.logoBase64;
+      } else {
+        desenharRodape(ctx, dados.slogan, COR, W, H);
+      }
+    };
+
+    function desenharRodape(ctx, slogan, cor, W, H) {
+      ctx.fillStyle = cor;
+      ctx.fillRect(0, H - 70, W, 70);
+      ctx.fillStyle    = '#ffffff';
+      ctx.font         = 'italic bold 32px Arial, sans-serif';
+      ctx.textAlign    = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(slogan || 'Nosso prazer é ver você feliz', W / 2, H - 35);
+    }
+
+    function wrapText(ctx, text, x, y, maxWidth, lineHeight, cor, font) {
+      ctx.font         = font;
+      ctx.fillStyle    = cor;
+      ctx.textAlign    = 'center';
+      ctx.textBaseline = 'top';
+      const words = text.split(' ');
+      let line = '', currentY = y;
+      for (let i = 0; i < words.length; i++) {
+        const test = line + words[i] + ' ';
+        if (ctx.measureText(test).width > maxWidth && i > 0) {
+          ctx.fillText(line.trim(), x, currentY);
+          line = words[i] + ' ';
+          currentY += lineHeight;
+        } else { line = test; }
+      }
+      ctx.fillText(line.trim(), x, currentY);
+    }
+
+    function wrapTextHeader(ctx, text, x, y, maxWidth, lineHeight) {
+      const words = text.split(' ');
+      let line = '', lines = [];
+      for (let i = 0; i < words.length; i++) {
+        const test = line + words[i] + ' ';
+        if (ctx.measureText(test).width > maxWidth && i > 0) {
+          lines.push(line.trim());
+          line = words[i] + ' ';
+        } else { line = test; }
+      }
+      lines.push(line.trim());
+      const startY = y - ((lines.length - 1) * lineHeight) / 2;
+      lines.forEach((l, i) => ctx.fillText(l, x, startY + i * lineHeight));
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+  </script>
+</body>
+</html>
